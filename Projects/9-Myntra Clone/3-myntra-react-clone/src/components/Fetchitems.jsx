@@ -179,15 +179,63 @@
 //                                               addInitialItems(currentState, { type: "items/addInitialItems", payload: items })
 
 // 19.08.35
-import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+// import { useEffect } from "react";
+// import { useDispatch, useSelector } from "react-redux";
+// import { itemsActions } from "../store/itemsSlice";
+// import { fetchStatusActions } from "../store/fetchStatusSlice";
+
+// const FetchItems = () => {
+//   const fetchStatus = useSelector((store) => store.fetchStatus);
+//   const dispatch = useDispatch();
+//   console.log(fetchStatus);
+
+//   useEffect(() => {
+//     if (fetchStatus.fetchDone) return;
+
+//     const controller = new AbortController();
+//     const signal = controller.signal;
+
+//     dispatch(fetchStatusActions.markFetchingStarted());
+
+//     fetch("http://localhost:8080/items", { signal })
+//       .then((res) => res.json())
+//       .then(({ items }) => {
+//         //
+//         dispatch(fetchStatusActions.markFetchDone());
+//         dispatch(fetchStatusActions.markFetchingFinished());
+//         dispatch(itemsActions.addInitialItems(items[0])); // Redux action trigger kar raha hai taaki yeh saare fetched items Redux store mein save ho jayein aur app ke baaki components unhe use kar sakein. (Dhyan de: yahan ek closing bracket ) missing hai code mein!)
+
+//         console.log("Items fetched", items);
+//       });
+
+//     return () => {
+//       controller.abort();
+//     };
+//   }, [fetchStatus]);
+
+//   return (
+//     <>
+//       <div>
+//         Fetch Done : {fetchStatus.fetchDone}
+//         currently Fetching: {fetchStatus.currentlyFetching}
+//       </div>
+//     </>
+//   );
+// };
+
+// export default FetchItems;
+
+// 19.11.00
+
+//import { useEffect } from "react";
+import { useSelector, useDispatch } from "react-redux";
 import { itemsActions } from "../store/itemsSlice";
 import { fetchStatusActions } from "../store/fetchStatusSlice";
+import { DEFAULT_ITEMS } from "../data/items";
 
-const FetchItems = () => {
+const Fetchitems = () => {
   const fetchStatus = useSelector((store) => store.fetchStatus);
   const dispatch = useDispatch();
-  console.log(fetchStatus);
 
   useEffect(() => {
     if (fetchStatus.fetchDone) return;
@@ -198,31 +246,33 @@ const FetchItems = () => {
     dispatch(fetchStatusActions.markFetchingStarted());
 
     fetch("http://localhost:8080/items", { signal })
-      .then((res) => res.json())
-      .then(({ items }) => {
-        //
+      .then((res) => {
+        if (!res.ok) throw new Error("Backend unavailable");
+        return res.json();
+      })
+      .then((data) => {
+        const itemsList = Array.isArray(data) ? data : data?.items;
+        dispatch(
+          itemsActions.addInitialItems(
+            itemsList && itemsList.length > 0 ? itemsList : DEFAULT_ITEMS,
+          ),
+        );
         dispatch(fetchStatusActions.markFetchDone());
         dispatch(fetchStatusActions.markFetchingFinished());
-        dispatch(itemsActions.addInitialItems(items[0])); // Redux action trigger kar raha hai taaki yeh saare fetched items Redux store mein save ho jayein aur app ke baaki components unhe use kar sakein. (Dhyan de: yahan ek closing bracket ) missing hai code mein!)
-
-        console.log("Items fetched", items);
+      })
+      .catch((err) => {
+        if (err.name === "AbortError") return;
+        dispatch(itemsActions.addInitialItems(DEFAULT_ITEMS));
+        dispatch(fetchStatusActions.markFetchDone());
+        dispatch(fetchStatusActions.markFetchingFinished());
       });
 
     return () => {
       controller.abort();
     };
-  }, [fetchStatus]);
+  }, [fetchStatus.fetchDone, dispatch]);
 
-  return (
-    <>
-      <div>
-        Fetch Done : {fetchStatus.fetchDone}
-        currently Fetching: {fetchStatus.currentlyFetching}
-      </div>
-    </>
-  );
+  return null;
 };
 
-export default FetchItems;
-
-// 19.11.00
+export default Fetchitems;
